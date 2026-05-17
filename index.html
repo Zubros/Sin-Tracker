@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>sinclothing — Business Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #181818;
+    --surface3: #1e1e1e;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #f0ede8;
+    --muted: #6b6860;
+    --muted2: #9b9890;
+    --accent: #c8f050;
+    --accent2: #f0c850;
+    --red: #f05050;
+    --blue: #50a0f0;
+    --green: #50d090;
+    --purple: #a070f0;
+    --mono: 'DM Mono', ui-monospace, monospace;
+    --display: 'Syne', sans-serif;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { -webkit-text-size-adjust: 100%; }
+  body {
+    background:
+      radial-gradient(900px 480px at 50% -8%, rgba(200,240,80,0.06), transparent 70%),
+      var(--bg);
+    color: var(--text); font-family: var(--mono); min-height: 100vh;
+    padding-bottom: 20px;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image: radial-gradient(circle, rgba(255,255,255,0.022) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  main, .topbar, footer { position: relative; z-index: 1; }
+
+  ::selection { background: var(--accent); color: #000; }
+  input { font-family: var(--mono); }
+
+  /* TOPBAR (sticky header + tabs) */
+  .topbar { position: sticky; top: 0; z-index: 30; background: rgba(10,10,10,0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+  header { padding: 22px 32px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand { font-family: var(--display); font-weight: 800; font-size: 20px; line-height: 1.1; }
+  .brand span.hl { color: var(--accent); }
+  .brand span.slash { color: var(--muted); font-weight: 400; font-size: 16px; }
+  .brand-sub { font-size: 10px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; margin-top: 4px; }
+  .week-nav { display: flex; align-items: center; gap: 10px; }
+  .nav-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--muted2); font-size: 15px; transition: all .15s; }
+  .nav-btn:hover { border-color: var(--border2); color: var(--text); }
+  .nav-btn:active { transform: scale(.93); }
+  #week-label { font-size: 12px; color: var(--text); min-width: 168px; text-align: center; }
+
+  /* TABS */
+  .tabs { display: flex; padding: 0 32px; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { padding: 13px 17px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; white-space: nowrap; flex-shrink: 0; }
+  .tab:hover { color: var(--muted2); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* MAIN */
+  main { padding: 24px 32px 12px; max-width: 1320px; margin: 0 auto; }
+  .section-label { font-size: 10px; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .section-label .hint { color: var(--muted2); text-transform: none; letter-spacing: 0; }
+  .block-gap { margin-bottom: 26px; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn .26s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+
+  /* KPI CARDS */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 10px; margin-bottom: 26px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; position: relative; overflow: hidden; animation: fadeUp .4s ease both; animation-delay: calc(var(--i, 0) * 45ms); transition: border-color .15s, box-shadow .15s; }
+  .kpi:hover { border-color: var(--border2); box-shadow: 0 6px 22px rgba(0,0,0,0.45); }
+  .kpi.highlight { border-color: rgba(200,240,80,0.32); background: linear-gradient(160deg, rgba(200,240,80,0.06), rgba(200,240,80,0.01)); }
+  .kpi-label { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
+  .kpi-val { font-size: 24px; font-family: var(--display); font-weight: 700; line-height: 1; word-break: break-word; }
+  .kpi-val.green { color: var(--green); }
+  .kpi-val.red { color: var(--red); }
+  .kpi-val.accent { color: var(--accent); }
+  .kpi-val.blue { color: var(--blue); }
+  .kpi-val.purple { color: var(--purple); }
+  .kpi-sub { font-size: 10px; color: var(--muted); margin-top: 7px; line-height: 1.45; }
+  .kpi-delta { font-size: 10px; margin-top: 5px; min-height: 12px; }
+  .delta-up { color: var(--green); }
+  .delta-down { color: var(--red); }
+
+  /* GENERIC FIELD */
+  .field-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .fld { display: flex; flex-direction: column; gap: 6px; }
+  .fld label { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .fld input, .fld select { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; font-size: 13px; color: var(--text); outline: none; width: 100%; transition: border-color .15s; }
+  .fld input:focus, .fld select:focus { border-color: var(--accent); }
+  .fld .fld-hint { font-size: 9px; color: var(--muted); letter-spacing: 0; text-transform: none; }
+
+  /* GOAL ROW */
+  .goal-row { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 26px; flex-wrap: wrap; }
+  .goal-field { display: flex; flex-direction: column; gap: 6px; }
+  .goal-field label { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .goal-field input { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--text); outline: none; width: 170px; transition: border-color .15s; }
+  .goal-field input:focus { border-color: var(--accent); }
+  .goal-progress { flex: 1; min-width: 220px; padding-top: 2px; }
+  .progress-bar-wrap { background: var(--surface2); border-radius: 4px; height: 7px; overflow: hidden; margin-top: 7px; }
+  .progress-bar { height: 100%; border-radius: 4px; transition: width .45s ease; }
+
+  /* TABLES */
+  .table-wrap { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 22px; }
+  .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead tr { background: var(--surface2); }
+  thead th { padding: 10px 12px; text-align: left; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 400; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  thead th:not(:first-child) { text-align: right; }
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface); }
+
+  /* ENTRY TABLE */
+  #entry-table tbody td { padding: 0; }
+  #entry-table tbody td.day-cell { padding: 0 12px; font-size: 11px; color: var(--muted2); font-style: italic; width: 96px; }
+  #entry-table tbody td input { width: 100%; background: transparent; border: none; border-left: 1px solid var(--border); padding: 11px 12px; font-size: 12px; color: var(--text); outline: none; text-align: right; transition: background .12s; }
+  #entry-table tbody td input:focus { background: rgba(200,240,80,0.07); }
+  #entry-table tbody td input::placeholder { color: var(--muted); }
+  #entry-table tr.row-today { background: rgba(200,240,80,0.045); }
+  .today-dot { color: #000; background: var(--accent); font-size: 8px; font-style: normal; padding: 1px 5px; border-radius: 3px; letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; }
+  tfoot tr { border-top: 1px solid var(--border2); background: var(--surface2); }
+  #entry-table tfoot td { padding: 11px 12px; text-align: right; font-size: 12px; color: var(--text); }
+  #entry-table tfoot td.day-cell { text-align: left; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-style: normal; }
+
+  /* SUMMARY / READ-ONLY TABLES */
+  .data-table tbody td { padding: 10px 13px; text-align: right; white-space: nowrap; }
+  .data-table tbody td:first-child { text-align: left; color: var(--muted2); font-size: 11px; }
+  .data-table tfoot td { padding: 11px 13px; text-align: right; font-size: 12px; }
+  .data-table tfoot td:first-child { text-align: left; font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); }
+  .td-green { color: var(--green); }
+  .td-red { color: var(--red); }
+  .td-accent { color: var(--accent); font-weight: 500; }
+  .td-blue { color: var(--blue); }
+  .td-purple { color: var(--purple); }
+  .td-muted { color: var(--muted); }
+
+  /* BUTTONS */
+  .btn-row { display: flex; gap: 12px; align-items: center; margin-bottom: 28px; flex-wrap: wrap; }
+  .btn { border: none; border-radius: 6px; padding: 10px 22px; font-family: var(--display); font-size: 13px; font-weight: 700; cursor: pointer; transition: opacity .15s, transform .1s; }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { opacity: .88; }
+  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); font-family: var(--mono); font-weight: 500; font-size: 12px; padding: 9px 16px; }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .save-msg { font-size: 11px; color: var(--accent); opacity: 0; transition: opacity .3s; }
+  .save-msg.show { opacity: 1; }
+
+  /* INSIGHTS */
+  .insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(248px, 1fr)); gap: 10px; }
+  .insight { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; gap: 12px; }
+  .insight.warn { border-color: rgba(240,80,80,0.28); }
+  .insight.good { border-color: rgba(80,208,144,0.28); }
+  .insight.tip { border-color: rgba(240,200,80,0.28); }
+  .insight-badge { flex-shrink: 0; width: 22px; height: 22px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .badge-warn { background: rgba(240,80,80,0.15); color: var(--red); }
+  .badge-good { background: rgba(80,208,144,0.15); color: var(--green); }
+  .badge-tip { background: rgba(240,200,80,0.15); color: var(--accent2); }
+  .badge-info { background: rgba(80,160,240,0.15); color: var(--blue); }
+  .insight-title { font-size: 12px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .insight-body { font-size: 11px; color: var(--muted2); line-height: 1.6; }
+
+  /* P&L CARD */
+  .pl-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 20px; margin-bottom: 22px; max-width: 520px; }
+  .pl-row { display: flex; justify-content: space-between; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .pl-row:last-child { border-bottom: none; }
+  .pl-row .pl-lbl { color: var(--muted2); }
+  .pl-row .pl-val { font-variant-numeric: tabular-nums; }
+  .pl-row.sub .pl-lbl { padding-left: 14px; color: var(--muted); font-size: 12px; }
+  .pl-row.total { border-top: 1px solid var(--border2); }
+  .pl-row.total .pl-lbl { color: var(--text); font-family: var(--display); font-weight: 600; }
+  .pl-row.total .pl-val { font-family: var(--display); font-weight: 700; font-size: 17px; }
+  .pl-pct { font-size: 10px; color: var(--muted); margin-left: 8px; }
+
+  /* CALCULATOR */
+  .calc-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .calc-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+  .calc-panel h3 { font-family: var(--display); font-size: 14px; font-weight: 700; margin-bottom: 14px; }
+  .calc-results { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); padding: 18px; }
+  .calc-hero { background: var(--surface2); border-radius: 6px; padding: 16px; margin-bottom: 14px; }
+  .calc-hero-label { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+  .calc-hero-val { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1; }
+  .calc-hero-sub { font-size: 11px; color: var(--muted2); margin-top: 7px; }
+  .calc-line { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .calc-line:last-child { border-bottom: none; }
+  .calc-line .cl-lbl { color: var(--muted2); }
+  .calc-line .cl-val { font-variant-numeric: tabular-nums; }
+  .calc-empty { color: var(--muted); font-size: 12px; padding: 30px 6px; text-align: center; line-height: 1.6; }
+  .calc-note { font-size: 11px; color: var(--muted2); line-height: 1.6; margin-top: 12px; padding: 11px 13px; background: var(--surface2); border-radius: 6px; border-left: 2px solid var(--accent); }
+
+  /* CHARTS */
+  .chart-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 22px; }
+  .chart-area { position: relative; height: 230px; }
+  canvas { width: 100% !important; }
+
+  /* EMPTY STATE */
+  .empty-state { border: 1px dashed var(--border2); border-radius: var(--radius); padding: 40px 20px; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.7; }
+
+  .scroll-hint { display: none; font-size: 10px; color: var(--muted); margin: -14px 0 18px; letter-spacing: .04em; }
+
+  /* FOOTER */
+  footer { max-width: 1320px; margin: 14px auto 0; padding: 18px 32px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .foot-title { font-size: 10px; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+  .foot-note { font-size: 11px; color: var(--muted2); line-height: 1.5; max-width: 460px; }
+  .foot-note.warn { color: var(--accent2); }
+  .foot-note.danger { color: var(--red); }
+  .foot-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+  .file-btn { position: relative; overflow: hidden; display: inline-flex; }
+  .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  /* MOBILE */
+  @media (max-width: 920px) {
+    .calc-layout { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    header, .tabs, main, footer { padding-left: 15px; padding-right: 15px; }
+    header { padding-top: 18px; padding-bottom: 13px; }
+    .week-nav { width: 100%; justify-content: space-between; }
+    #week-label { min-width: 0; flex: 1; }
+    main { padding-top: 20px; }
+    input, select { font-size: 16px !important; }
+    .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(144px, 1fr)); }
+    .kpi-val { font-size: 21px; }
+    .goal-field input { width: 100%; }
+    .goal-field { flex: 1; min-width: 140px; }
+    .scroll-hint { display: block; }
+
+    /* daily entry table -> one card per day */
+    #entry-table, #entry-table tbody, #entry-table tfoot, #entry-table tr, #entry-table td { display: block; width: auto; }
+    #entry-table thead { display: none; }
+    #entry-table { font-size: 14px; }
+    .entry-wrap { border: none; overflow: visible; background: transparent; }
+    #entry-table tr { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 11px; overflow: hidden; }
+    #entry-table tr.row-today { border-color: rgba(200,240,80,0.4); }
+    #entry-table tbody td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 14px; border-bottom: 1px solid var(--border); border-left: none; width: auto; }
+    #entry-table tbody td:last-child { border-bottom: none; }
+    #entry-table td.day-cell { background: var(--surface2); font-family: var(--display); font-weight: 700; font-size: 15px; color: var(--text); font-style: normal; padding: 12px 14px; width: auto; }
+    #entry-table td[data-label]::before { content: attr(data-label); color: var(--muted2); font-size: 12px; font-style: normal; flex-shrink: 0; }
+    #entry-table tbody td input { width: 48%; max-width: 165px; border: 1px solid var(--border2); border-radius: 6px; padding: 11px 12px; background: var(--surface2); }
+    #entry-table tbody td input:focus { background: rgba(200,240,80,0.08); border-color: var(--accent); }
+    #entry-table tfoot tr { background: var(--surface); border: 1px solid var(--border2); }
+    #entry-table tfoot td { display: flex; justify-content: space-between; padding: 9px 14px; border-bottom: 1px solid var(--border); text-align: right; }
+    #entry-table tfoot td.day-cell { background: var(--surface3); }
+    #entry-table tfoot td[data-label]::before { content: attr(data-label); color: var(--muted2); font-size: 12px; }
+
+    .data-table { min-width: 660px; }
+    .chart-area { height: 200px; }
+    footer { flex-direction: column; align-items: flex-start; }
+    .btn { width: 100%; }
+    .btn-ghost { width: auto; }
+  }
+  @media (max-width: 420px) {
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .calc-hero-val { font-size: 25px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <header>
+    <div>
+      <div class="brand">sin<span class="hl">clothing</span> <span class="slash">/ business</span></div>
+      <div class="brand-sub">profit &amp; ad tracker</div>
+    </div>
+    <div class="week-nav" id="week-nav">
+      <button class="nav-btn" onclick="shiftWeek(-1)" title="Previous week">&#8592;</button>
+      <span id="week-label"></span>
+      <button class="nav-btn" onclick="shiftWeek(1)" title="Next week">&#8594;</button>
+    </div>
+  </header>
+  <nav class="tabs">
+    <div class="tab active" data-tab="entry" onclick="switchTab('entry', this)">This week</div>
+    <div class="tab" data-tab="history" onclick="switchTab('history', this)">History</div>
+    <div class="tab" data-tab="monthly" onclick="switchTab('monthly', this)">Monthly P&amp;L</div>
+    <div class="tab" data-tab="trend" onclick="switchTab('trend', this)">Trends</div>
+    <div class="tab" data-tab="calc" onclick="switchTab('calc', this)">Product Calculator</div>
+  </nav>
+</div>
+
+<main>
+
+  <!-- ===== ENTRY ===== -->
+  <section class="tab-panel active" id="tab-entry">
+    <div class="section-label">week at a glance <span class="hint">— auto calculated</span></div>
+    <div class="kpi-grid" id="kpi-grid">
+      <div class="kpi highlight" style="--i:0"><div class="kpi-label">Net Profit</div><div class="kpi-val accent" id="k-profit">—</div><div class="kpi-sub">Delivered revenue − all costs</div><div class="kpi-delta" id="k-profit-d"></div></div>
+      <div class="kpi" style="--i:1"><div class="kpi-label">Net Margin</div><div class="kpi-val" id="k-margin">—</div><div class="kpi-sub">Profit ÷ delivered revenue</div><div class="kpi-delta" id="k-margin-d"></div></div>
+      <div class="kpi" style="--i:2"><div class="kpi-label">ROAS</div><div class="kpi-val blue" id="k-roas">—</div><div class="kpi-sub">Revenue ÷ ad spend</div><div class="kpi-delta" id="k-roas-d"></div></div>
+      <div class="kpi" style="--i:3"><div class="kpi-label">Break-even ROAS</div><div class="kpi-val" id="k-be-roas">—</div><div class="kpi-sub">1 ÷ (margin × delivery rate)</div><div class="kpi-delta"></div></div>
+      <div class="kpi" style="--i:4"><div class="kpi-label">Profit / Delivered Order</div><div class="kpi-val" id="k-ppd">—</div><div class="kpi-sub">What each delivery really nets</div><div class="kpi-delta" id="k-ppd-d"></div></div>
+      <div class="kpi" style="--i:5"><div class="kpi-label">Cost / Order</div><div class="kpi-val" id="k-cpo">—</div><div class="kpi-sub">Ad spend ÷ orders placed</div><div class="kpi-delta" id="k-cpo-d"></div></div>
+      <div class="kpi" style="--i:6"><div class="kpi-label">Avg Order Value</div><div class="kpi-val" id="k-aov">—</div><div class="kpi-sub">Revenue ÷ orders placed</div><div class="kpi-delta" id="k-aov-d"></div></div>
+      <div class="kpi" style="--i:7"><div class="kpi-label">Delivery Rate</div><div class="kpi-val" id="k-delrate">—</div><div class="kpi-sub">Delivered ÷ placed orders</div><div class="kpi-delta"></div></div>
+      <div class="kpi" style="--i:8"><div class="kpi-label">RTO / Return Loss</div><div class="kpi-val" id="k-rto">—</div><div class="kpi-sub" id="k-rto-sub">Return shipping burned</div><div class="kpi-delta"></div></div>
+      <div class="kpi" style="--i:9"><div class="kpi-label">Cash Collected</div><div class="kpi-val purple" id="k-cash">—</div><div class="kpi-sub">Actual cash in hand</div><div class="kpi-delta"></div></div>
+    </div>
+
+    <div class="section-label">weekly profit goal</div>
+    <div class="goal-row">
+      <div class="goal-field">
+        <label>Target profit (৳)</label>
+        <input type="number" inputmode="decimal" id="goal-profit" placeholder="e.g. 20000" oninput="recalcWeek(); saveGoal()">
+      </div>
+      <div class="goal-field">
+        <label>Target ROAS</label>
+        <input type="number" inputmode="decimal" id="goal-roas" placeholder="e.g. 3" step="0.1" oninput="recalcWeek(); saveGoal()">
+      </div>
+      <div class="goal-progress" id="goal-progress-wrap" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:11px;color:var(--muted)">Profit goal</span>
+          <span style="font-size:11px;" id="goal-pct-label"></span>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="goal-bar" style="width:0%;background:var(--accent)"></div></div>
+      </div>
+    </div>
+
+    <div class="section-label">daily breakdown <span class="hint">— enter each day, saves automatically</span></div>
+    <div class="scroll-hint">↓ each day is a card on mobile — tap a field to type</div>
+    <div class="table-wrap entry-wrap scroll-x">
+      <table id="entry-table">
+        <thead id="entry-thead"></thead>
+        <tbody id="entry-tbody"></tbody>
+        <tfoot id="entry-tfoot"></tfoot>
+      </table>
+    </div>
+
+    <div class="section-label">weekly fixed costs <span class="hint">— rent, salary, packaging &amp; other overhead for this week</span></div>
+    <div class="field-grid block-gap" id="expense-grid"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveWeek(false)">Save week</button>
+      <span class="save-msg" id="save-msg">✓ Saved</span>
+    </div>
+
+    <div class="section-label">automated insights</div>
+    <div class="insights" id="insights-box"></div>
+  </section>
+
+  <!-- ===== HISTORY ===== -->
+  <section class="tab-panel" id="tab-history">
+    <div class="section-label">all weeks <span class="hint">— newest first</span></div>
+    <div class="scroll-hint">→ swipe sideways to see all columns</div>
+    <div class="table-wrap scroll-x">
+      <table class="data-table" id="history-table">
+        <thead>
+          <tr>
+            <th style="text-align:left">Week</th>
+            <th>Ad Spend</th><th>Revenue</th><th>Del. Revenue</th><th>Cash In</th>
+            <th>All Costs</th><th>ROAS</th><th>Margin</th><th>Net Profit</th><th>WoW Profit</th>
+          </tr>
+        </thead>
+        <tbody id="history-tbody"></tbody>
+        <tfoot id="history-tfoot"></tfoot>
+      </table>
+    </div>
+    <div id="history-empty"></div>
+  </section>
+
+  <!-- ===== MONTHLY ===== -->
+  <section class="tab-panel" id="tab-monthly">
+    <div class="section-label">monthly profit &amp; loss</div>
+    <div class="goal-row" style="margin-bottom:18px">
+      <div class="goal-field">
+        <label>Month</label>
+        <select id="month-select" onchange="renderMonthlyPL()" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:9px 12px;font-family:var(--mono);font-size:13px;color:var(--text);outline:none;width:200px;"></select>
+      </div>
+    </div>
+    <div id="pl-container"></div>
+
+    <div class="section-label">all months</div>
+    <div class="scroll-hint">→ swipe sideways to see all columns</div>
+    <div class="table-wrap scroll-x">
+      <table class="data-table" id="monthly-table">
+        <thead>
+          <tr>
+            <th style="text-align:left">Month</th>
+            <th>Ad Spend</th><th>Del. Revenue</th><th>Cash In</th><th>All Costs</th>
+            <th>ROAS</th><th>Margin</th><th>Net Profit</th><th>MoM Profit</th>
+          </tr>
+        </thead>
+        <tbody id="monthly-tbody"></tbody>
+      </table>
+    </div>
+    <div id="monthly-empty"></div>
+  </section>
+
+  <!-- ===== TRENDS ===== -->
+  <section class="tab-panel" id="tab-trend">
+    <div id="trend-content"></div>
+    <div class="section-label">weekly net profit</div>
+    <div class="chart-wrap"><div class="chart-area"><canvas id="profit-chart"></canvas></div></div>
+    <div class="section-label">roas vs break-even</div>
+    <div class="chart-wrap"><div class="chart-area"><canvas id="roas-chart"></canvas></div></div>
+    <div class="section-label">revenue vs ad spend</div>
+    <div class="chart-wrap"><div class="chart-area"><canvas id="rev-chart"></canvas></div></div>
+    <div class="section-label">where the money goes <span class="hint">— stacked costs vs delivered revenue line</span></div>
+    <div class="chart-wrap"><div class="chart-area"><canvas id="cost-chart"></canvas></div></div>
+  </section>
+
+  <!-- ===== CALCULATOR ===== -->
+  <section class="tab-panel" id="tab-calc">
+    <div class="section-label">product profit calculator <span class="hint">— price a drop before you spend on ads</span></div>
+    <div class="calc-layout">
+      <div>
+        <div class="calc-panel" style="margin-bottom:14px">
+          <h3>Per-product economics</h3>
+          <div class="field-grid">
+            <div class="fld"><label>Product name</label><input type="text" id="c-name" placeholder="e.g. Oversized tee" oninput="recalcProduct()"></div>
+            <div class="fld"><label>Selling price ৳</label><input type="number" inputmode="decimal" id="c-price" placeholder="0" oninput="recalcProduct()"></div>
+            <div class="fld"><label>Product cost / COGS ৳</label><input type="number" inputmode="decimal" id="c-cost" placeholder="0" oninput="recalcProduct()"></div>
+            <div class="fld"><label>Ad cost / order placed ৳</label><input type="number" inputmode="decimal" id="c-adcost" placeholder="0" oninput="recalcProduct()"><span class="fld-hint">your cost-per-order from Meta ads</span></div>
+            <div class="fld"><label>Delivery cost / order ৳</label><input type="number" inputmode="decimal" id="c-delcost" placeholder="0" oninput="recalcProduct()"></div>
+            <div class="fld"><label>Return shipping / RTO ৳</label><input type="number" inputmode="decimal" id="c-retship" placeholder="0" oninput="recalcProduct()"><span class="fld-hint">courier charge when a parcel comes back</span></div>
+            <div class="fld"><label>Packaging / order ৳</label><input type="number" inputmode="decimal" id="c-pack" placeholder="0" oninput="recalcProduct()"></div>
+            <div class="fld"><label>Expected delivery rate %</label><input type="number" inputmode="decimal" id="c-delrate" placeholder="70" oninput="recalcProduct()"></div>
+          </div>
+          <button class="btn btn-ghost" style="margin-top:14px" onclick="fillFromLastWeek()">↺ Fill from my latest week</button>
+        </div>
+        <div class="calc-panel">
+          <h3>Planning targets</h3>
+          <div class="field-grid">
+            <div class="fld"><label>Target monthly profit ৳</label><input type="number" inputmode="decimal" id="c-target" placeholder="e.g. 50000" oninput="recalcProduct()"></div>
+            <div class="fld"><label>Desired net margin %</label><input type="number" inputmode="decimal" id="c-margin" placeholder="e.g. 25" oninput="recalcProduct()"></div>
+          </div>
+        </div>
+      </div>
+      <div class="calc-results" id="calc-results"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div>
+    <div class="foot-title">Data &amp; backup</div>
+    <div class="foot-note" id="backup-status">Loading…</div>
+  </div>
+  <div class="foot-actions">
+    <button class="btn btn-ghost" onclick="exportJSON()">↓ Backup (JSON)</button>
+    <button class="btn btn-ghost" onclick="exportCSV()">↓ Export CSV</button>
+    <label class="btn btn-ghost file-btn">↑ Restore<input type="file" accept=".json,application/json" onchange="importJSON(this.files[0])"></label>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/* ============== CONFIG ============== */
+const STORE = 'sinclothing_weekly_v3';
+const STORE_V2 = 'sinclothing_weekly_v2';
+const GOAL_STORE = 'sinclothing_weekly_goals';
+const META_STORE = 'sinclothing_meta';
+const DAYS = ['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
+
+const DAY_FIELDS = [
+  { key:'adspend',   label:'Ad Spend ৳' },
+  { key:'orders',    label:'Orders #' },
+  { key:'revenue',   label:'Revenue ৳' },
+  { key:'delivered', label:'Delivered #' },
+  { key:'delrev',    label:'Del. Revenue ৳' },
+  { key:'cash',      label:'Cash In ৳' },
+  { key:'cogs',      label:'COGS ৳' },
+  { key:'delcost',   label:'Delivery ৳' },
+  { key:'returns',   label:'Returns #' },
+  { key:'retcost',   label:'Return Cost ৳' }
+];
+const COUNT_FIELDS = ['orders','delivered','returns'];
+
+const EXPENSE_CATS = [
+  { key:'packaging', label:'Packaging & materials' },
+  { key:'salary',    label:'Salaries & wages' },
+  { key:'rent',      label:'Rent & utilities' },
+  { key:'courier',   label:'Courier / platform fees' },
+  { key:'software',  label:'Software & tools' },
+  { key:'misc',      label:'Miscellaneous' }
+];
+
+let currentWeekOffset = 0;
+let selMonth = null;
+let charts = {};
+let saveTimer = null;
+
+/* ============== WEEK HELPERS ============== */
+function getWeekStart(offset=0) {
+  const d = new Date();
+  const day = d.getDay();                       // 0=Sun .. 6=Sat
+  const diffToSat = (day === 6) ? 0 : (day + 1);// week starts Saturday (BD business week)
+  d.setDate(d.getDate() - diffToSat + offset * 7);
+  d.setHours(0,0,0,0);
+  return d;
+}
+function weekKey(offset=0) { return getWeekStart(offset).toISOString().slice(0,10); }
+function dayDates(offset=0) {
+  const start = getWeekStart(offset);
+  return DAYS.map((_,i) => { const d = new Date(start); d.setDate(d.getDate()+i); return d.toISOString().slice(0,10); });
+}
+function fmtDate(d) { return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}); }
+function weekLabel(offset=0) {
+  const start = getWeekStart(offset);
+  const end = new Date(start); end.setDate(end.getDate()+6);
+  const suffix = offset === 0 ? '  (this week)' : offset === -1 ? '  (last week)' : '';
+  return fmtDate(start) + ' – ' + fmtDate(end) + suffix;
+}
+function weekRangeLabel(wk) {
+  const s = new Date(wk+'T00:00:00'); const e = new Date(s); e.setDate(e.getDate()+6);
+  return fmtDate(s) + ' – ' + fmtDate(e);
+}
+function todayISO() { return new Date().toISOString().slice(0,10); }
+
+/* ============== STORAGE ============== */
+function migrate() {
+  if (localStorage.getItem(STORE)) return;
+  const old = localStorage.getItem(STORE_V2);
+  if (!old) return;
+  try {
+    const o = JSON.parse(old) || {};
+    const n = {};
+    Object.keys(o).forEach(wk => { n[wk] = { days: o[wk] || {}, expenses: {} }; });
+    localStorage.setItem(STORE, JSON.stringify(n));
+  } catch (e) {}
+}
+function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } }
+function save(d) { localStorage.setItem(STORE, JSON.stringify(d)); }
+function loadGoals() { try { return JSON.parse(localStorage.getItem(GOAL_STORE)) || {}; } catch { return {}; } }
+function loadMeta() { try { return JSON.parse(localStorage.getItem(META_STORE)) || {}; } catch { return {}; } }
+function saveMeta(m) { localStorage.setItem(META_STORE, JSON.stringify(m)); }
+
+/* normalise any week record to { days, expenses } (handles old flat shape) */
+function normalizeWeek(w) {
+  if (!w) return { days:{}, expenses:{} };
+  if (w.days || w.expenses) return { days: w.days || {}, expenses: w.expenses || {} };
+  return { days: w, expenses: {} };  // legacy flat format: keys are ISO dates
+}
+
+function saveGoal() {
+  const goals = loadGoals();
+  goals[weekKey(currentWeekOffset)] = {
+    profit: parseFloat(document.getElementById('goal-profit').value) || 0,
+    roas: parseFloat(document.getElementById('goal-roas').value) || 0
+  };
+  localStorage.setItem(GOAL_STORE, JSON.stringify(goals));
+}
+
+/* ============== CALC CORE ============== */
+function calcCore(rows, expenses) {
+  const s = { adspend:0,orders:0,revenue:0,delivered:0,delrev:0,cash:0,cogs:0,delcost:0,returns:0,retcost:0 };
+  rows.forEach(r => { for (const k in s) s[k] += (+r[k] || 0); });
+
+  const expBreak = {};
+  let expTotal = 0;
+  EXPENSE_CATS.forEach(c => { const v = +((expenses||{})[c.key]) || 0; expBreak[c.key] = v; expTotal += v; });
+
+  const totalCost   = s.adspend + s.cogs + s.delcost + s.retcost + expTotal;
+  const profit      = s.delrev - totalCost;
+  const margin      = s.delrev > 0 ? profit / s.delrev * 100 : null;
+  const grossProfit = s.delrev - s.cogs;
+  const grossMargin = s.delrev > 0 ? grossProfit / s.delrev : null;
+  const roas        = s.adspend > 0 ? s.revenue / s.adspend : null;
+  const delRoas     = s.adspend > 0 ? s.delrev / s.adspend : null;
+  const delRate     = s.orders > 0 ? s.delivered / s.orders : null;     // fraction
+  /* delivery-adjusted break-even ROAS: you only earn on delivered orders */
+  const beRoas      = (grossMargin > 0 && delRate > 0) ? 1 / (grossMargin * delRate) : null;
+  const cpo         = s.orders > 0 ? s.adspend / s.orders : null;
+  const aov         = s.orders > 0 ? s.revenue / s.orders : null;
+  const rtoRate     = s.orders > 0 ? s.returns / s.orders * 100 : null;
+  const profitPerDel= s.delivered > 0 ? profit / s.delivered : null;
+  const hasData     = !!(s.adspend || s.revenue || s.delrev || s.orders || s.cash);
+
+  return Object.assign({}, s, {
+    expBreak, expTotal, totalCost, profit, margin, grossProfit, grossMargin,
+    roas, delRoas, delRate, beRoas, cpo, aov, rtoRate, profitPerDel, hasData
+  });
+}
+function calcWeek(weekObj) {
+  const w = normalizeWeek(weekObj);
+  return calcCore(Object.values(w.days), w.expenses);
+}
+function calcRange(weekKeys, data) {
+  let rows = [], exp = {};
+  weekKeys.forEach(wk => {
+    const w = normalizeWeek(data[wk]);
+    rows = rows.concat(Object.values(w.days));
+    Object.entries(w.expenses).forEach(([k,v]) => exp[k] = (exp[k]||0) + (+v||0));
+  });
+  return calcCore(rows, exp);
+}
+
+/* ============== FORMATTING ============== */
+function r2(v) { return Math.round(v*100)/100; }
+function ri(v) { return Math.round(v); }
+function fmtNum(v) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  const neg = v < 0;
+  return (neg ? '-৳' : '৳') + Math.abs(ri(v)).toLocaleString('en-IN');
+}
+function fmtPct(v) { return (v===null||v===undefined||isNaN(v)) ? '—' : r2(v)+'%'; }
+function fmtX(v)   { return (v===null||v===undefined||isNaN(v)) ? '—' : r2(v)+'×'; }
+
+/* ============== ENTRY TABLE ============== */
+function buildEntryTable() {
+  const w = normalizeWeek(load()[weekKey(currentWeekOffset)]);
+  const dates = dayDates(currentWeekOffset);
+  const today = todayISO();
+
+  document.getElementById('entry-thead').innerHTML =
+    '<tr><th>Day</th>' + DAY_FIELDS.map(f => '<th>'+f.label+'</th>').join('') + '</tr>';
+
+  const tb = document.getElementById('entry-tbody');
+  tb.innerHTML = '';
+  DAYS.forEach((day,i) => {
+    const dt = dates[i];
+    const row = w.days[dt] || {};
+    const isToday = dt === today;
+    const tr = document.createElement('tr');
+    if (isToday) tr.classList.add('row-today');
+    tr.innerHTML =
+      '<td class="day-cell">' + day + (isToday ? ' <span class="today-dot">today</span>' : '') + '</td>' +
+      DAY_FIELDS.map(f =>
+        '<td data-label="'+f.label+'"><input type="number" inputmode="decimal" min="0" ' +
+        'data-dt="'+dt+'" data-field="'+f.key+'" value="'+(row[f.key]||'')+'" placeholder="—" oninput="onInput()"></td>'
+      ).join('');
+    tb.appendChild(tr);
+  });
+  buildTotalsRow();
+}
+function buildExpenses() {
+  const w = normalizeWeek(load()[weekKey(currentWeekOffset)]);
+  document.getElementById('expense-grid').innerHTML = EXPENSE_CATS.map(c =>
+    '<div class="fld"><label>'+c.label+'</label>' +
+    '<input type="number" inputmode="decimal" min="0" data-exp="'+c.key+'" ' +
+    'value="'+(w.expenses[c.key]||'')+'" placeholder="৳ 0" oninput="onInput()"></div>'
+  ).join('');
+}
+function readDays() {
+  const dates = dayDates(currentWeekOffset);
+  const days = {};
+  dates.forEach(dt => {
+    const row = {};
+    DAY_FIELDS.forEach(f => {
+      const el = document.querySelector('input[data-dt="'+dt+'"][data-field="'+f.key+'"]');
+      const v = el ? parseFloat(el.value) : 0;
+      row[f.key] = isNaN(v) ? 0 : v;
+    });
+    days[dt] = row;
+  });
+  return days;
+}
+function readExpenses() {
+  const exp = {};
+  EXPENSE_CATS.forEach(c => {
+    const el = document.querySelector('input[data-exp="'+c.key+'"]');
+    const v = el ? parseFloat(el.value) : 0;
+    exp[c.key] = isNaN(v) ? 0 : v;
+  });
+  return exp;
+}
+function buildTotalsRow() {
+  const s = calcCore(Object.values(readDays()), {});
+  const cells = DAY_FIELDS.map(f => {
+    const v = s[f.key];
+    const txt = v > 0 ? (COUNT_FIELDS.includes(f.key) ? ri(v) : fmtNum(v)) : '—';
+    return '<td data-label="'+f.label+'">'+txt+'</td>';
+  }).join('');
+  document.getElementById('entry-tfoot').innerHTML =
+    '<tr><td class="day-cell">Totals</td>' + cells + '</tr>';
+}
+function onInput() {
+  buildTotalsRow();
+  recalcWeek();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => saveWeek(true), 700);
+}
+
+/* ============== KPI RENDER ============== */
+function setKpi(id, deltaId, val, fmt, cls, prevVal, higherBetter) {
+  if (higherBetter === undefined) higherBetter = true;
+  const el = document.getElementById(id);
+  el.textContent = (val === null || val === undefined || isNaN(val)) ? '—' : fmt(val);
+  el.className = 'kpi-val' + (cls ? ' '+cls : '');
+  if (!deltaId) return;
+  const del = document.getElementById(deltaId);
+  if (prevVal !== null && prevVal !== undefined && !isNaN(prevVal) && prevVal !== 0 &&
+      val !== null && val !== undefined && !isNaN(val)) {
+    const diff = val - prevVal;
+    const pct = Math.abs(diff / prevVal * 100);
+    const up = diff >= 0;
+    const good = higherBetter ? up : !up;
+    del.className = 'kpi-delta ' + (good ? 'delta-up' : 'delta-down');
+    del.textContent = (up ? '▲ ' : '▼ ') + r2(pct) + '% WoW';
+  } else {
+    del.className = 'kpi-delta';
+    del.textContent = '';
+  }
+}
+function recalcWeek() {
+  const s = calcCore(Object.values(readDays()), readExpenses());
+  const prevW = load()[weekKey(currentWeekOffset-1)];
+  const prev = prevW ? calcWeek(prevW) : null;
+  const P = k => prev ? prev[k] : null;
+
+  setKpi('k-profit','k-profit-d', s.hasData ? s.profit : null, fmtNum, s.profit>=0?'accent':'red', P('profit'));
+  setKpi('k-margin','k-margin-d', s.margin, fmtPct, s.margin==null?'':(s.margin>=0?'green':'red'), P('margin'));
+  setKpi('k-roas','k-roas-d', s.roas, fmtX, s.roas==null?'blue':(s.beRoas&&s.roas>=s.beRoas?'green':'red'), P('roas'));
+  setKpi('k-be-roas',null, s.beRoas, fmtX, '');
+  setKpi('k-ppd','k-ppd-d', s.profitPerDel, fmtNum, s.profitPerDel==null?'':(s.profitPerDel>=0?'green':'red'), P('profitPerDel'));
+  setKpi('k-cpo','k-cpo-d', s.cpo, fmtNum, '', P('cpo'), false);
+  setKpi('k-aov','k-aov-d', s.aov, fmtNum, '', P('aov'));
+  setKpi('k-delrate',null, s.delRate==null?null:s.delRate*100, fmtPct, s.delRate==null?'':(s.delRate>=0.7?'green':'red'));
+  setKpi('k-rto',null, s.hasData?s.retcost:null, fmtNum, s.retcost>0?'red':'');
+  document.getElementById('k-rto-sub').textContent =
+    s.rtoRate!=null ? (ri(s.returns)+' returns · '+r2(s.rtoRate)+'% RTO rate') : 'Return shipping burned';
+  setKpi('k-cash',null, (s.hasData&&s.cash>0)?s.cash:null, fmtNum, 'purple');
+
+  /* goal progress */
+  const wkGoals = loadGoals()[weekKey(currentWeekOffset)] || {};
+  const goalProfit = wkGoals.profit || parseFloat(document.getElementById('goal-profit').value) || 0;
+  const wrap = document.getElementById('goal-progress-wrap');
+  if (goalProfit > 0 && s.hasData) {
+    const pct = Math.min(Math.max(s.profit / goalProfit * 100, 0), 100);
+    wrap.style.display = 'flex'; wrap.style.flexDirection = 'column';
+    const lbl = document.getElementById('goal-pct-label');
+    lbl.textContent = ri(pct) + '% of ৳' + ri(goalProfit).toLocaleString('en-IN');
+    lbl.style.color = pct>=80 ? 'var(--green)' : pct>=50 ? 'var(--accent2)' : 'var(--muted)';
+    const bar = document.getElementById('goal-bar');
+    bar.style.width = pct + '%';
+    bar.style.background = pct>=80 ? 'var(--green)' : 'var(--accent)';
+  } else {
+    wrap.style.display = 'none';
+  }
+
+  buildInsights(s, prev);
+}
+
+/* ============== INSIGHTS ============== */
+function biggestCost(s) {
+  const m = { 'ad spend':s.adspend, 'COGS':s.cogs, 'delivery cost':s.delcost,
+              'return/RTO cost':s.retcost, 'fixed expenses':s.expTotal };
+  let name = '', val = -1;
+  for (const k in m) { if (m[k] > val) { val = m[k]; name = k; } }
+  return { name, val };
+}
+function buildInsights(s, prev) {
+  const box = document.getElementById('insights-box');
+  const cards = [];
+
+  if (!s.hasData) {
+    box.innerHTML = '<div class="insight"><div class="insight-badge badge-info">i</div>' +
+      '<div><div class="insight-title">Enter data to see insights</div>' +
+      '<div class="insight-body">Fill in the daily rows above. Insights about ROAS, delivery, RTO and margin appear automatically.</div></div></div>';
+    return;
+  }
+  if (s.profit < 0) {
+    const bc = biggestCost(s);
+    cards.push({ t:'warn', title:'Losing money this week',
+      body:'Net profit is '+fmtNum(s.profit)+'. Your biggest cost is '+bc.name+' at '+fmtNum(bc.val)+'. Cut there first, or pause the worst-performing ad sets.' });
+  }
+  if (s.roas !== null && s.beRoas !== null) {
+    if (s.roas < s.beRoas) {
+      cards.push({ t:'warn', title:'ROAS below true break-even',
+        body:'ROAS is '+fmtX(s.roas)+' but with a '+fmtPct((s.delRate||0)*100)+' delivery rate you need '+fmtX(s.beRoas)+' just to break even. COD only pays on delivered orders — every sale below this loses money.' });
+    } else {
+      cards.push({ t:'good', title:'Ads clear true break-even',
+        body:'ROAS '+fmtX(s.roas)+' beats the delivery-adjusted break-even of '+fmtX(s.beRoas)+'. Ad spend is genuinely profitable this week.' });
+    }
+  }
+  if (s.delRate !== null && s.delRate < 0.7) {
+    cards.push({ t:'warn', title:'Low delivery rate',
+      body:'Only '+fmtPct(s.delRate*100)+' of orders deliver. High RTO drains COD cashflow — check courier performance, confirm orders by call, and review product pages for false expectations.' });
+  }
+  if (s.rtoRate !== null && s.rtoRate > 25) {
+    cards.push({ t:'warn', title:'RTO rate is high',
+      body:fmtPct(s.rtoRate)+' of orders came back ('+ri(s.returns)+' parcels, '+fmtNum(s.retcost)+' in return shipping). Add order confirmation calls and a small advance/partial COD to filter fake orders.' });
+  }
+  if (s.profit > 0 && s.retcost > s.profit * 0.4) {
+    cards.push({ t:'warn', title:'Returns are eating profit',
+      body:'Return shipping ('+fmtNum(s.retcost)+') equals '+fmtPct(s.retcost/s.profit*100)+' of your net profit. Reducing RTO is the fastest win available right now.' });
+  }
+  if (s.cpo !== null && s.aov !== null && s.aov > 0 && s.cpo > s.aov*0.4) {
+    cards.push({ t:'warn', title:'High ad cost per order',
+      body:'Cost per order ('+fmtNum(s.cpo)+') is over 40% of AOV ('+fmtNum(s.aov)+'). Aim below 25% — test new creative, tighten audiences, or raise AOV with bundles.' });
+  }
+  if (s.cash !== null && s.delrev > 0 && s.cash < s.delrev*0.7) {
+    cards.push({ t:'warn', title:'Cash collection gap',
+      body:'Cash collected ('+fmtNum(s.cash)+') is under 70% of delivered revenue ('+fmtNum(s.delrev)+'). Chase pending COD with the courier — delivered isn’t paid until cash is in hand.' });
+  }
+  if (prev && s.aov !== null && prev.aov !== null && s.aov > prev.aov*1.1) {
+    cards.push({ t:'good', title:'AOV is improving',
+      body:'AOV is up '+fmtPct((s.aov-prev.aov)/prev.aov*100)+' vs last week ('+fmtNum(prev.aov)+' → '+fmtNum(s.aov)+'). Bundles or a free-shipping threshold are working — push them harder.' });
+  }
+  if (s.margin !== null && s.margin > 20) {
+    cards.push({ t:'good', title:'Healthy margin',
+      body:fmtPct(s.margin)+' net margin is solid for a clothing brand (15–25% is the usual band). Keep COGS and ad spend disciplined.' });
+  }
+  if (s.expTotal > 0 && s.grossProfit > 0 && s.expTotal > s.grossProfit*0.5) {
+    cards.push({ t:'warn', title:'Overhead is heavy',
+      body:'Fixed costs ('+fmtNum(s.expTotal)+') eat over half your gross profit. Overhead this high is hard to scale under — grow revenue or trim fixed costs.' });
+  }
+  if (s.profit > 0 && s.roas !== null && s.beRoas !== null && s.roas >= s.beRoas*1.3 &&
+      s.delRate !== null && s.delRate >= 0.7) {
+    cards.push({ t:'tip', title:'Room to scale up',
+      body:'Ads clear break-even with margin to spare and delivery is healthy. Try raising ad budget ~20% on the winning sets and watch ROAS hold before going further.' });
+  }
+  if (cards.length === 0) {
+    cards.push({ t:'good', title:'Steady week',
+      body:'No red flags in the numbers. Keep logging daily so week-over-week trends and the Monthly P&L stay accurate.' });
+  }
+
+  const badge = { warn:'badge-warn', good:'badge-good', tip:'badge-tip' };
+  const mark  = { warn:'!', good:'✓', tip:'↑' };
+  box.innerHTML = cards.map(c =>
+    '<div class="insight '+c.t+'"><div class="insight-badge '+badge[c.t]+'">'+mark[c.t]+'</div>' +
+    '<div><div class="insight-title">'+c.title+'</div><div class="insight-body">'+c.body+'</div></div></div>'
+  ).join('');
+}
+
+/* ============== SAVE ============== */
+function saveWeek(silent) {
+  const data = load();
+  data[weekKey(currentWeekOffset)] = { days: readDays(), expenses: readExpenses() };
+  save(data);
+  const msg = document.getElementById('save-msg');
+  msg.textContent = silent ? '✓ Auto-saved' : '✓ Saved';
+  msg.classList.add('show');
+  setTimeout(() => msg.classList.remove('show'), silent ? 1400 : 2200);
+  buildHistory();
+}
+
+/* ============== HISTORY ============== */
+function buildHistory() {
+  const data = load();
+  const keys = Object.keys(data).sort();          // oldest -> newest
+  const tbody = document.getElementById('history-tbody');
+  const tfoot = document.getElementById('history-tfoot');
+  const empty = document.getElementById('history-empty');
+  tbody.innerHTML = '';
+  tfoot.innerHTML = '';
+
+  if (keys.length === 0) {
+    document.getElementById('history-table').style.display = 'none';
+    empty.innerHTML = '<div class="empty-state">No weeks saved yet.<br>Enter and save a week to start building history.</div>';
+    return;
+  }
+  document.getElementById('history-table').style.display = '';
+  empty.innerHTML = '';
+
+  let prevProfit = null;
+  const rows = keys.map((wk, idx) => {
+    const s = calcWeek(data[wk]);
+    const wow = prevProfit !== null ? s.profit - prevProfit : null;
+    prevProfit = s.profit;
+    return { wk, s, wow };
+  }).reverse();                                   // newest first for display
+
+  rows.forEach(({wk,s,wow}) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td>'+weekRangeLabel(wk)+'</td>' +
+      '<td>'+(s.adspend>0?fmtNum(s.adspend):'—')+'</td>' +
+      '<td>'+(s.revenue>0?fmtNum(s.revenue):'—')+'</td>' +
+      '<td class="td-blue">'+(s.delrev>0?fmtNum(s.delrev):'—')+'</td>' +
+      '<td class="td-purple">'+(s.cash>0?fmtNum(s.cash):'—')+'</td>' +
+      '<td>'+(s.totalCost>0?fmtNum(s.totalCost):'—')+'</td>' +
+      '<td class="'+(s.roas!=null?(s.beRoas&&s.roas>=s.beRoas?'td-green':'td-red'):'')+'">'+fmtX(s.roas)+'</td>' +
+      '<td class="'+(s.margin!=null?(s.margin>=0?'td-green':'td-red'):'')+'">'+fmtPct(s.margin)+'</td>' +
+      '<td class="'+(s.profit>=0?'td-green':'td-red')+'">'+(s.hasData?fmtNum(s.profit):'—')+'</td>' +
+      '<td class="'+(wow!=null?(wow>=0?'td-green':'td-red'):'td-muted')+'">'+(wow!=null?(wow>=0?'▲ ':'▼ ')+fmtNum(Math.abs(wow)):'—')+'</td>';
+    tbody.appendChild(tr);
+  });
+
+  const tot = calcRange(keys, data);
+  tfoot.innerHTML =
+    '<tr><td>All-time</td>' +
+    '<td>'+fmtNum(tot.adspend)+'</td><td>'+fmtNum(tot.revenue)+'</td>' +
+    '<td class="td-blue">'+fmtNum(tot.delrev)+'</td><td class="td-purple">'+fmtNum(tot.cash)+'</td>' +
+    '<td>'+fmtNum(tot.totalCost)+'</td><td>'+fmtX(tot.roas)+'</td><td>'+fmtPct(tot.margin)+'</td>' +
+    '<td class="'+(tot.profit>=0?'td-green':'td-red')+'">'+fmtNum(tot.profit)+'</td><td class="td-muted">—</td></tr>';
+}
+
+/* ============== MONTHLY ============== */
+function monthsAvailable() {
+  const data = load();
+  const set = new Set(Object.keys(data).map(wk => wk.slice(0,7)));
+  set.add(todayISO().slice(0,7));
+  return [...set].sort();
+}
+function monthLabel(ym) {
+  return new Date(ym+'-01T00:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+}
+function weeksInMonth(ym, data) {
+  return Object.keys(data).filter(wk => wk.slice(0,7) === ym);
+}
+function buildMonthly() {
+  const data = load();
+  const months = monthsAvailable();
+  const sel = document.getElementById('month-select');
+  if (!selMonth || months.indexOf(selMonth) === -1) selMonth = months[months.length-1];
+  sel.innerHTML = months.slice().reverse().map(m =>
+    '<option value="'+m+'"'+(m===selMonth?' selected':'')+'>'+monthLabel(m)+'</option>').join('');
+
+  renderMonthlyPL();
+  buildMonthlyTable(data, months);
+}
+function renderMonthlyPL() {
+  const data = load();
+  selMonth = document.getElementById('month-select').value || selMonth;
+  const s = calcRange(weeksInMonth(selMonth, data), data);
+  const box = document.getElementById('pl-container');
+  if (!s.hasData) {
+    box.innerHTML = '<div class="empty-state" style="margin-bottom:22px">No data for '+monthLabel(selMonth)+' yet.</div>';
+    return;
+  }
+  const pctOf = v => s.delrev>0 ? '<span class="pl-pct">'+r2(v/s.delrev*100)+'% of rev</span>' : '';
+  const expRows = EXPENSE_CATS.filter(c => s.expBreak[c.key] > 0).map(c =>
+    '<div class="pl-row sub"><span class="pl-lbl">'+c.label+'</span><span class="pl-val">− '+fmtNum(s.expBreak[c.key])+'</span></div>').join('');
+  box.innerHTML =
+    '<div class="pl-card">' +
+      '<div class="pl-row"><span class="pl-lbl">Delivered revenue</span><span class="pl-val">'+fmtNum(s.delrev)+'</span></div>' +
+      '<div class="pl-row"><span class="pl-lbl">Cost of goods (COGS)</span><span class="pl-val">− '+fmtNum(s.cogs)+'</span></div>' +
+      '<div class="pl-row total"><span class="pl-lbl">Gross profit'+pctOf(s.grossProfit)+'</span><span class="pl-val td-blue">'+fmtNum(s.grossProfit)+'</span></div>' +
+      '<div class="pl-row"><span class="pl-lbl">Ad spend</span><span class="pl-val">− '+fmtNum(s.adspend)+'</span></div>' +
+      '<div class="pl-row"><span class="pl-lbl">Delivery cost</span><span class="pl-val">− '+fmtNum(s.delcost)+'</span></div>' +
+      '<div class="pl-row"><span class="pl-lbl">Return / RTO cost</span><span class="pl-val">− '+fmtNum(s.retcost)+'</span></div>' +
+      '<div class="pl-row"><span class="pl-lbl">Fixed expenses</span><span class="pl-val">− '+fmtNum(s.expTotal)+'</span></div>' +
+      expRows +
+      '<div class="pl-row total"><span class="pl-lbl">Net profit'+pctOf(s.profit)+'</span>' +
+        '<span class="pl-val '+(s.profit>=0?'td-green':'td-red')+'">'+fmtNum(s.profit)+'</span></div>' +
+    '</div>';
+}
+function buildMonthlyTable(data, months) {
+  const tbody = document.getElementById('monthly-tbody');
+  const empty = document.getElementById('monthly-empty');
+  tbody.innerHTML = '';
+  const withData = months.filter(m => calcRange(weeksInMonth(m,data),data).hasData);
+  if (withData.length === 0) {
+    document.getElementById('monthly-table').style.display = 'none';
+    empty.innerHTML = '<div class="empty-state">No monthly data yet.</div>';
+    return;
+  }
+  document.getElementById('monthly-table').style.display = '';
+  empty.innerHTML = '';
+  let prevProfit = null;
+  withData.forEach(m => {
+    const s = calcRange(weeksInMonth(m,data), data);
+    const mom = prevProfit !== null ? s.profit - prevProfit : null;
+    prevProfit = s.profit;
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td>'+monthLabel(m)+'</td>' +
+      '<td>'+fmtNum(s.adspend)+'</td>' +
+      '<td class="td-blue">'+fmtNum(s.delrev)+'</td>' +
+      '<td class="td-purple">'+fmtNum(s.cash)+'</td>' +
+      '<td>'+fmtNum(s.totalCost)+'</td>' +
+      '<td class="'+(s.roas!=null?(s.beRoas&&s.roas>=s.beRoas?'td-green':'td-red'):'')+'">'+fmtX(s.roas)+'</td>' +
+      '<td class="'+(s.margin!=null?(s.margin>=0?'td-green':'td-red'):'')+'">'+fmtPct(s.margin)+'</td>' +
+      '<td class="'+(s.profit>=0?'td-green':'td-red')+'">'+fmtNum(s.profit)+'</td>' +
+      '<td class="'+(mom!=null?(mom>=0?'td-green':'td-red'):'td-muted')+'">'+(mom!=null?(mom>=0?'▲ ':'▼ ')+fmtNum(Math.abs(mom)):'—')+'</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+/* ============== TRENDS ============== */
+function buildCharts() {
+  const data = load();
+  const keys = Object.keys(data).sort();
+  const note = document.getElementById('trend-content');
+  if (keys.length === 0) {
+    note.innerHTML = '<div class="empty-state" style="margin-bottom:22px">No data to chart yet — save a few weeks first.</div>';
+  } else {
+    note.innerHTML = '';
+  }
+  const labels = keys.map(weekRangeLabel);
+  const stats  = keys.map(wk => calcWeek(data[wk]));
+
+  const baseFont = { family: 'DM Mono', size: 10 };
+  const grid = { color: 'rgba(255,255,255,0.05)' };
+  const defaults = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#9b9890', font: { family:'DM Mono', size:11 }, boxWidth: 12 } } },
+    scales: {
+      x: { ticks: { color:'#6b6860', font: baseFont }, grid },
+      y: { ticks: { color:'#6b6860', font: baseFont, callback: v => '৳'+Math.round(v/1000)+'k' }, grid }
+    }
+  };
+  Object.values(charts).forEach(c => c && c.destroy());
+  charts = {};
+
+  const profits = stats.map(s => ri(s.profit));
+  charts.profit = new Chart(document.getElementById('profit-chart'), {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Net profit', data:profits, borderRadius:4,
+      backgroundColor: profits.map(p => p>=0 ? 'rgba(200,240,80,0.72)' : 'rgba(240,80,80,0.72)') }] },
+    options: defaults
+  });
+
+  charts.roas = new Chart(document.getElementById('roas-chart'), {
+    type:'line',
+    data:{ labels, datasets:[
+      { label:'ROAS', data:stats.map(s=>s.roas!=null?r2(s.roas):null), borderColor:'#50a0f0',
+        backgroundColor:'rgba(80,160,240,0.12)', tension:0.35, pointRadius:4, fill:true },
+      { label:'Break-even ROAS', data:stats.map(s=>s.beRoas!=null?r2(s.beRoas):null), borderColor:'#f05050',
+        borderDash:[5,4], tension:0.35, pointRadius:0, fill:false }
+    ]},
+    options: Object.assign({}, defaults, { scales: Object.assign({}, defaults.scales, {
+      y: { ticks:{ color:'#6b6860', font:baseFont, callback:v=>v+'×' }, grid } }) })
+  });
+
+  charts.rev = new Chart(document.getElementById('rev-chart'), {
+    type:'bar',
+    data:{ labels, datasets:[
+      { label:'Revenue (placed)', data:stats.map(s=>ri(s.revenue)), backgroundColor:'rgba(80,208,144,0.62)', borderRadius:3 },
+      { label:'Delivered revenue', data:stats.map(s=>ri(s.delrev)), backgroundColor:'rgba(80,160,240,0.55)', borderRadius:3 },
+      { label:'Ad spend', data:stats.map(s=>ri(s.adspend)), backgroundColor:'rgba(240,80,80,0.55)', borderRadius:3 }
+    ]},
+    options: defaults
+  });
+
+  charts.cost = new Chart(document.getElementById('cost-chart'), {
+    type:'bar',
+    data:{ labels, datasets:[
+      { label:'Ad spend',      data:stats.map(s=>ri(s.adspend)), backgroundColor:'rgba(240,80,80,0.7)', stack:'c', borderRadius:2 },
+      { label:'COGS',          data:stats.map(s=>ri(s.cogs)),    backgroundColor:'rgba(240,200,80,0.7)', stack:'c', borderRadius:2 },
+      { label:'Delivery',      data:stats.map(s=>ri(s.delcost)), backgroundColor:'rgba(80,160,240,0.7)', stack:'c', borderRadius:2 },
+      { label:'Returns',       data:stats.map(s=>ri(s.retcost)), backgroundColor:'rgba(160,112,240,0.7)', stack:'c', borderRadius:2 },
+      { label:'Fixed expenses',data:stats.map(s=>ri(s.expTotal)),backgroundColor:'rgba(120,120,120,0.7)', stack:'c', borderRadius:2 },
+      { label:'Delivered revenue', type:'line', data:stats.map(s=>ri(s.delrev)), borderColor:'#c8f050',
+        backgroundColor:'rgba(200,240,80,0.1)', tension:0.35, pointRadius:3, fill:false }
+    ]},
+    options: Object.assign({}, defaults, { scales: Object.assign({}, defaults.scales, {
+      x: Object.assign({ stacked:true }, defaults.scales.x),
+      y: Object.assign({ stacked:true }, defaults.scales.y) }) })
+  });
+}
+
+/* ============== PRODUCT CALCULATOR ============== */
+function gv(id) { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? 0 : v; }
+function fillFromLastWeek() {
+  const data = load();
+  const keys = Object.keys(data).sort();
+  let s = null;
+  for (let i = keys.length-1; i >= 0; i--) { const c = calcWeek(data[keys[i]]); if (c.hasData) { s = c; break; } }
+  if (!s) { alert('No saved week data yet — log a week first, then it can pre-fill the calculator.'); return; }
+  if (s.aov) document.getElementById('c-price').value = ri(s.aov);
+  if (s.delivered > 0) {
+    document.getElementById('c-cost').value = ri(s.cogs / s.delivered);
+    document.getElementById('c-delcost').value = ri(s.delcost / s.delivered);
+  }
+  if (s.cpo) document.getElementById('c-adcost').value = ri(s.cpo);
+  if (s.returns > 0) document.getElementById('c-retship').value = ri(s.retcost / s.returns);
+  if (s.delRate != null) document.getElementById('c-delrate').value = r2(s.delRate * 100);
+  recalcProduct();
+}
+function recalcProduct() {
+  const box = document.getElementById('calc-results');
+  const price = gv('c-price'), cost = gv('c-cost'), adcost = gv('c-adcost'),
+        delcost = gv('c-delcost'), retship = gv('c-retship'), pack = gv('c-pack'),
+        d = gv('c-delrate') / 100;
+  const name = (document.getElementById('c-name').value || 'This product').trim();
+
+  if (price <= 0 || d <= 0) {
+    box.innerHTML = '<div class="calc-empty">Enter a <strong>selling price</strong> and an <strong>expected delivery rate</strong> to see the full breakdown.<br><br>Tip: use “Fill from my latest week” to start from your real numbers.</div>';
+    return;
+  }
+  /* per delivered order:
+     net(d) = (price − cost − delcost + retship) − (adcost + pack + retship) / d   */
+  const A = price - cost - delcost + retship;
+  const B = adcost + pack + retship;
+  const netPerDel  = A - B/d;
+  const allInCost  = price - netPerDel;
+  const margin     = netPerDel / price * 100;
+  const grossUnit  = price - cost;
+  const beDelFrac  = A > 0 ? B/A : null;        // break-even delivery rate (fraction)
+  const bePrice    = cost + delcost - retship + B/d;
+
+  let breakEvenLine;
+  if (A <= 0) {
+    breakEvenLine = '<span class="td-red">Not profitable at any delivery rate — price is too low vs product + delivery cost.</span>';
+  } else if (beDelFrac > 1) {
+    breakEvenLine = '<span class="td-red">Needs over 100% delivery — impossible. Raise the price or cut ad/return cost.</span>';
+  } else {
+    breakEvenLine = 'Break even at <strong>' + fmtPct(beDelFrac*100) + '</strong> delivery (you expect ' + fmtPct(d*100) + ').';
+  }
+
+  /* planning */
+  const target = gv('c-target');
+  let planHTML = '';
+  if (target > 0 && netPerDel > 0) {
+    const delNeeded   = target / netPerDel;
+    const placeNeeded = delNeeded / d;
+    const adBudget    = placeNeeded * adcost;
+    const revNeeded   = delNeeded * price;
+    planHTML =
+      '<div class="calc-note"><strong>To net ' + fmtNum(target) + ' profit/month on ' + name + ':</strong><br>' +
+      '• Deliver ~<strong>' + ri(delNeeded) + '</strong> orders &nbsp; • Place ~<strong>' + ri(placeNeeded) + '</strong> orders<br>' +
+      '• Ad budget ~<strong>' + fmtNum(adBudget) + '</strong> &nbsp; • Delivered revenue ~<strong>' + fmtNum(revNeeded) + '</strong></div>';
+  } else if (target > 0 && netPerDel <= 0) {
+    planHTML = '<div class="calc-note">This product loses money per order, so it can’t reach a profit target. Fix the economics above first.</div>';
+  }
+
+  /* target-margin price */
+  const tMargin = gv('c-margin') / 100;
+  let priceHTML = '';
+  if (tMargin > 0 && tMargin < 1) {
+    const sp = (cost + delcost - retship + B/d) / (1 - tMargin);
+    priceHTML = '<div class="calc-note">For a <strong>' + r2(tMargin*100) + '%</strong> net margin, sell at <strong>' + fmtNum(sp) + '</strong> or more.</div>';
+  }
+
+  box.innerHTML =
+    '<div class="calc-hero">' +
+      '<div class="calc-hero-label">Net profit per delivered order — ' + name + '</div>' +
+      '<div class="calc-hero-val ' + (netPerDel>=0?'td-green':'td-red') + '">' + fmtNum(netPerDel) + '</div>' +
+      '<div class="calc-hero-sub">' + fmtPct(margin) + ' net margin · ' + breakEvenLine + '</div>' +
+    '</div>' +
+    '<div class="calc-line"><span class="cl-lbl">Selling price</span><span class="cl-val">' + fmtNum(price) + '</span></div>' +
+    '<div class="calc-line"><span class="cl-lbl">Gross profit per unit (price − COGS)</span><span class="cl-val">' + fmtNum(grossUnit) + '</span></div>' +
+    '<div class="calc-line"><span class="cl-lbl">All-in cost per delivered order</span><span class="cl-val">' + fmtNum(allInCost) + '</span></div>' +
+    '<div class="calc-line"><span class="cl-lbl">— incl. ad cost spread over delivery rate</span><span class="cl-val td-muted">' + fmtNum(adcost/d) + '</span></div>' +
+    '<div class="calc-line"><span class="cl-lbl">— incl. RTO cost spread over delivery rate</span><span class="cl-val td-muted">' + fmtNum(retship*(1-d)/d) + '</span></div>' +
+    '<div class="calc-line"><span class="cl-lbl">Break-even selling price (at ' + fmtPct(d*100) + ' delivery)</span><span class="cl-val">' + fmtNum(bePrice) + '</span></div>' +
+    planHTML + priceHTML;
+}
+
+/* ============== BACKUP / EXPORT ============== */
+function download(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function exportJSON() {
+  const payload = {
+    _app: 'sinclothing-tracker', version: 3, exportedAt: new Date().toISOString(),
+    weeks: load(), goals: loadGoals()
+  };
+  download(JSON.stringify(payload, null, 2), 'sinclothing-backup-' + todayISO() + '.json', 'application/json');
+  const meta = loadMeta(); meta.lastBackup = new Date().toISOString(); saveMeta(meta);
+  updateBackupStatus();
+}
+function csvCell(v) {
+  const s = String(v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+}
+function exportCSV() {
+  const data = load();
+  const keys = Object.keys(data).sort();
+  if (keys.length === 0) { alert('No saved weeks to export yet.'); return; }
+  const header = ['Week start','Week end','Ad spend','Orders','Revenue','Delivered','Delivered revenue',
+    'Cash collected','COGS','Delivery cost','Returns','Return cost','Fixed expenses','Total cost',
+    'ROAS','Break-even ROAS','Net margin %','Net profit'];
+  const rows = keys.map(wk => {
+    const s = calcWeek(data[wk]);
+    const e = new Date(wk+'T00:00:00'); e.setDate(e.getDate()+6);
+    return [wk, e.toISOString().slice(0,10), ri(s.adspend), ri(s.orders), ri(s.revenue),
+      ri(s.delivered), ri(s.delrev), ri(s.cash), ri(s.cogs), ri(s.delcost), ri(s.returns),
+      ri(s.retcost), ri(s.expTotal), ri(s.totalCost),
+      s.roas!=null?r2(s.roas):'', s.beRoas!=null?r2(s.beRoas):'',
+      s.margin!=null?r2(s.margin):'', ri(s.profit)];
+  });
+  const csv = [header, ...rows].map(r => r.map(csvCell).join(',')).join('\n');
+  download(csv, 'sinclothing-weeks-' + todayISO() + '.csv', 'text/csv');
+}
+function importJSON(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let p;
+    try { p = JSON.parse(reader.result); }
+    catch { alert('That file is not valid JSON.'); return; }
+    if (!p || p._app !== 'sinclothing-tracker' || !p.weeks) {
+      alert('This does not look like a sinclothing tracker backup.'); return;
+    }
+    if (!confirm('Restore this backup? It will REPLACE all data currently in this browser.')) return;
+    localStorage.setItem(STORE, JSON.stringify(p.weeks));
+    if (p.goals) localStorage.setItem(GOAL_STORE, JSON.stringify(p.goals));
+    alert('Backup restored. Reloading…');
+    location.reload();
+  };
+  reader.readAsText(file);
+}
+function updateBackupStatus() {
+  const el = document.getElementById('backup-status');
+  const data = load();
+  const hasData = Object.keys(data).length > 0;
+  const meta = loadMeta();
+  el.className = 'foot-note';
+  if (!hasData) {
+    el.textContent = 'Everything is stored only in this browser. Once you add data, export a backup so you never lose it.';
+    return;
+  }
+  if (!meta.lastBackup) {
+    el.classList.add('danger');
+    el.textContent = '⚠ Never backed up. Your data lives only in this browser — clearing site data wipes it. Export a backup now.';
+    return;
+  }
+  const days = Math.floor((Date.now() - new Date(meta.lastBackup).getTime()) / 86400000);
+  const when = days <= 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago';
+  if (days >= 7) {
+    el.classList.add('warn');
+    el.textContent = 'Last backup: ' + when + '. Worth exporting a fresh backup — data is only in this browser.';
+  } else {
+    el.textContent = 'Last backup: ' + when + '. Data is stored in this browser only — back up weekly.';
+  }
+}
+
+/* ============== NAV ============== */
+function shiftWeek(dir) {
+  if (dir > 0 && currentWeekOffset >= 0) return;
+  currentWeekOffset += dir;
+  renderEntry();
+}
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('week-nav').style.visibility = (name === 'entry') ? 'visible' : 'hidden';
+  if (name === 'history') buildHistory();
+  if (name === 'monthly') buildMonthly();
+  if (name === 'trend')   buildCharts();
+  if (name === 'calc')    recalcProduct();
+}
+
+/* ============== INIT ============== */
+function renderEntry() {
+  document.getElementById('week-label').textContent = weekLabel(currentWeekOffset);
+  buildEntryTable();
+  buildExpenses();
+  const wkGoals = loadGoals()[weekKey(currentWeekOffset)] || {};
+  document.getElementById('goal-profit').value = wkGoals.profit || '';
+  document.getElementById('goal-roas').value = wkGoals.roas || '';
+  recalcWeek();
+}
+function init() {
+  migrate();
+  renderEntry();
+  buildHistory();
+  updateBackupStatus();
+  recalcProduct();
+}
+init();
+</script>
+</body>
+</html>
